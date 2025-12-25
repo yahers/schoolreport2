@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>视觉健康报告生成平台 - 登录</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 外部依赖库 -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- 自定义样式 -->
+  <style>
+    @media print {
+      @page { size: A4; margin: 0; }
+      body { background-color: white; -webkit-print-color-adjust: exact; }
+      .page-break { page-break-after: always; }
+      .no-break { page-break-inside: avoid; }
+      .print-container { max-width: 794px; margin: 0 auto; }
+    }
+    canvas { max-width: 100%; }
+    .chart-container { position: relative; height: 300px; margin-bottom: 20px; }
+    
+    /* 页面保护样式 */
+    body.protected {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body.protected * { cursor: default !important; }
+    img, canvas { -webkit-user-drag: none; user-drag: none; }
+    .overlay-protection {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: transparent;
+      z-index: 999999;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <!-- 域名错误提示（初始隐藏） -->
+  <div id="domain-error" class="hidden"></div>
+  
+  <!-- 登录页面 -->
+  <div id="login-container" class="login-container flex items-center justify-center min-h-screen bg-gradient-to-r from-blue-500 to-purple-600">
+    <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-md">
+      <h2 class="text-2xl font-bold text-center text-gray-800 mb-8">视觉健康报告系统</h2>
+      <div id="login-form">
+        <div class="mb-4">
+          <label class="block text-gray-700 text-sm font-bold mb-2">用户名</label>
+          <input type="text" id="username" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="请输入用户名">
+        </div>
+        <div class="mb-6">
+          <label class="block text-gray-700 text-sm font-bold mb-2">密码</label>
+          <input type="password" id="password" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="请输入密码">
+        </div>
+        <button onclick="handleLogin()" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-200">登录</button>
+        <p class="text-xs text-gray-500 mt-4 text-center">登录账号问题，联系QQ/WX：94211829</p>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 主程序容器 -->
+  <div id="app-container" style="display: none;">
+    <div id="root"></div>
+  </div>
+  
+  <!-- 管理后台容器 -->
+  <div id="admin-container" style="display: none;"></div>
+  
+  <!-- 加载配置文件（必须在最前面） -->
+  <script src="config.js"></script>
+  
+  <!-- 加载其他JS文件 -->
+  <script src="data-utils.js"></script>
+  <script src="auth-system.js"></script>
+  <script src="protection-system.js"></script>
+  <script src="admin-panel.js"></script>
+  <script src="ui-components.js"></script>
+  <!-- 在原有的JS文件加载之后，添加以下代码 -->
+<script src="analytics-app-full.js"></script>
+  <script src="core-logic.js"></script>
+  
+  <!-- 主应用程序 -->
+  <script>
+    // 全局登录处理函数
+    window.handleLogin = function() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      
+      if (!username || !password) {
+        alert('请输入用户名和密码');
+        return;
+      }
+      
+      const result = window.AuthSystem.login(username, password);
+      
+      if (result.success) {
+        // 根据用户类型跳转
+        if (result.user.type === 'admin') {
+          showAdminPanel();
+        } else {
+          showMainApp();
+        }
+      } else {
+        alert(result.message || '登录失败');
+      }
+    };
+    
+    // 显示主应用
+    function showMainApp() {
+      hideAllContainers();
+      document.getElementById('app-container').style.display = 'block';
+      
+      // 延迟初始化
+      setTimeout(() => {
+        if (window.CoreLogic) {
+          window.CoreLogic.initializeAnalyticsApp();
+        }
+      }, 100);
+    }
+    
+    // 显示管理后台
+    function showAdminPanel() {
+      hideAllContainers();
+      document.getElementById('admin-container').style.display = 'block';
+      
+      if (window.AdminPanel) {
+        window.AdminPanel.render();
+      }
+    }
+    
+    // 隐藏所有容器
+    function hideAllContainers() {
+      document.getElementById('login-container').style.display = 'none';
+      document.getElementById('app-container').style.display = 'none';
+      document.getElementById('admin-container').style.display = 'none';
+    }
+    
+    // 检查登录状态
+    function checkLoginStatus() {
+      const user = window.AuthSystem.checkLoginStatus();
+      if (user) {
+        if (user.type === 'admin') {
+          showAdminPanel();
+        } else {
+          showMainApp();
+        }
+        return true;
+      }
+      return false;
+    }
+    
+    // 页面加载初始化
+    document.addEventListener('DOMContentLoaded', function() {
+      // 先验证域名
+      if (typeof window.validateDomain === 'function') {
+        window.validateDomain();
+      }
+      
+      // 检查登录状态
+      if (!checkLoginStatus()) {
+        document.getElementById('login-container').style.display = 'flex';
+      }
+      
+      // 防止页面被缓存
+      window.addEventListener('pageshow', function(event) {
+        if (event.persisted) {
+          window.location.reload();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
